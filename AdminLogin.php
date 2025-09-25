@@ -101,9 +101,8 @@
 
             input[type='submit']{
                 background-color: lightgreen;
-                width:20%;
-                height:10%;
                 font-size: 25px;
+                padding:10px 10px;
             }
 
             label {

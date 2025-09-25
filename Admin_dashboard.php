@@ -61,8 +61,33 @@
             text-align: center;
             font-size: 20px;
             font-weight: bold;
-        }      
-      
+        }  
+           .sidebar a:hover {
+      background-color: #e9ecef;
+    }
+
+    .sidebar i {
+      margin-right: 10px;
+      color: #4caf50;
+    }
+
+    .submenu a {
+      padding-left: 45px;
+      font-size: 16px;
+      font-weight: 400;
+    }
+
+    .submenu {
+      display: none;
+    }
+
+    .sidebar .nav-item.active .submenu {
+      display: block;
+    }
+
+    .sidebar .toggle-icon {
+      margin-left: auto;
+    }
     </style>
 </head>
 <body>
@@ -99,7 +124,7 @@
             <li><a class="dropdown-item" href="#">Profile</a></li>
             <li><a class="dropdown-item" href="#">Settings</a></li>
             <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item" href="#">Logout</a></li>
+            <li><a class="dropdown-item" href="index.php">Logout</a></li>
           </ul>
         </li>
       </ul>
@@ -111,18 +136,86 @@
 
 <div class="sidebar">
     <div class="sidebar_header">Admin Panel</div>
-    <a href="Admin_dashboard.php">Dashboard</a>
-    <a href="#">Users</a>
-    <a href="#">Reports</a>
-    <a href="#">Settings</a>
-    <a href="#">Logout</a>
+   <a href="#" class="d-flex align-items-center">
+    <i class="fas fa-table-columns"></i>  Dashboard
+  </a>
+
+  <div class="nav-item" id="catalogMenu">
+    <a href="javascript:void(0);" class="d-flex align-items-center" onclick="toggleSubmenu('catalogMenu')">
+      <i class="fas fa-sliders"></i>  Catalog
+      <i class="fas fa-chevron-down toggle-icon"></i>
+    </a>
+    <div class="submenu">
+      <a href="#">Products</a>
+      <a href="#">Categories</a>
+      <a href="#">Attributes</a>
+      <a href="#">Coupons</a>
+    </div>
+  </div>
+
+
+<a href="Customers.php" class="d-flex align-items-center">
+  <i class="fas fa-users"></i> Customers
+</a>
+
+<a href="#" class="d-flex align-items-center">
+  <i class="fas fa-box"></i> Orders
+</a>
+
+<a href="#" class="d-flex align-items-center">
+  <i class="fas fa-gear"></i> Settings
+</a>
+
+<a href="#" class="d-flex align-items-center">
+  <i class="fas fa-envelope"></i> Messages
+</a>
+
+
+
+
+
+  <div class="nav-item" id="onlinestoreMenu">
+    <a href="javascript:void(0);" class="d-flex align-items-center" onclick="toggleSubmenu('onlinestoreMenu')">
+      <i class="fas fa-store"></i>   Online Store
+      <i class="fas fa-chevron-down toggle-icon"></i>
+    </a>
+    <div class="submenu">
+      <a href="index.php">View Store</a>
+     
+     
+    </div>
+  </div>
+
 </div>
 
-<div class="content">
-    <h2>Welcome to Admin Dashboard</h2>
-    <p>This is the main content area.</p>
-</div>
+<a href="#" class="d-flex align-items-center" onclick="loadContent('customers.php')">
+  <i class="fas fa-users"></i> Customers
+</a>
 
 
+
+
+<script>
+   function toggleSubmenu(id) {
+    const item = document.getElementById(id);
+    item.classList.toggle('active');
+  }
+  function toggleSubmenu(id) {
+    const item = document.getElementById(id);
+    item.classList.toggle('active');
+  }
+
+  function loadContent(url) {
+    fetch(url)
+      .then(response => response.text())
+      .then(html => {
+        document.getElementById("main-content").innerHTML = html;
+      })
+      .catch(err => {
+        document.getElementById("main-content").innerHTML = "<p>Error loading content</p>";
+        console.error(err);
+      });
+  }
+</script>
 </body>
 </html>
