@@ -7,23 +7,15 @@ if (!isset($_SESSION['userid'])) {
     header("Location: login.php");
     exit();
 }
+
 $userId = $_SESSION['userid'];
 $phone = isset($_SESSION['phone']) ? $_SESSION['phone'] : '9999999999';
 $email = isset($_SESSION['email']) ? $_SESSION['email'] : 'email@example.com';
 $username = isset($_SESSION['username']) ? $_SESSION['username'] : 'User';
 
-
-// Fetch cart items with product details
-$sql = "SELECT c.*, p.name AS product_name, p.price, p.filepath 
-        FROM cart c 
-        JOIN products p ON c.product_id = p.id 
-        WHERE c.user_id = ?";
-$stmt = $conn->prepare($sql);
-$stmt->bind_param("i", $userId);
-$stmt->execute();
-$result = $stmt->get_result();
-
-// Remove product from cart
+// ==========================
+// Handle Remove from Cart
+// ==========================
 if (isset($_GET['action']) && $_GET['action'] === 'remove' && isset($_GET['id'])) {
     $productId = (int) $_GET['id'];
     $delete = $conn->prepare("DELETE FROM cart WHERE user_id = ? AND product_id = ?");
@@ -32,6 +24,46 @@ if (isset($_GET['action']) && $_GET['action'] === 'remove' && isset($_GET['id'])
     header("Location: cart.php");
     exit();
 }
+
+// ==========================
+// Handle Move to Wishlist
+// ==========================
+if (isset($_GET['action']) && $_GET['action'] === 'movetowishlist' && isset($_GET['id'])) {
+    $productId = (int) $_GET['id'];
+
+    // Check if already in wishlist
+    $check = $conn->prepare("SELECT * FROM wishlist WHERE user_id = ? AND product_id = ?");
+    $check->bind_param("ii", $userId, $productId);
+    $check->execute();
+    $exists = $check->get_result()->num_rows > 0;
+
+    if (!$exists) {
+        // Add to wishlist
+        $add = $conn->prepare("INSERT INTO wishlist (user_id, product_id) VALUES (?, ?)");
+        $add->bind_param("ii", $userId, $productId);
+        $add->execute();
+    }
+
+    // Remove from cart
+    $delete = $conn->prepare("DELETE FROM cart WHERE user_id = ? AND product_id = ?");
+    $delete->bind_param("ii", $userId, $productId);
+    $delete->execute();
+
+    header("Location: cart.php");
+    exit();
+}
+
+// ==========================
+// Fetch Cart Items
+// ==========================
+$sql = "SELECT c.*, p.name AS product_name, p.price, p.filepath 
+        FROM cart c 
+        JOIN products p ON c.product_id = p.id 
+        WHERE c.user_id = ?";
+$stmt = $conn->prepare($sql);
+$stmt->bind_param("i", $userId);
+$stmt->execute();
+$result = $stmt->get_result();
 ?>
 
 <!DOCTYPE html>
@@ -62,16 +94,11 @@ if (isset($_GET['action']) && $_GET['action'] === 'remove' && isset($_GET['id'])
 $sr = 1;
 $grandTotal = 0;
 $imageBase = 'http://localhost:8080/Sifa_Clothing/uploads/';
-while ($row = $result->fetch_assoc()):
-    $total = $row['price'] * $row['quantity'];
-    $grandTotal += $total;
-endwhile;
 
-// ✅ Store grand total in session here (outside loop, before HTML)
-$_SESSION['grand_total'] = $grandTotal;
-
-// Reset result to loop again for display (optional alternative is to build a display array)
-$result->data_seek(0); // rewind result pointer if needed
+if ($result->num_rows > 0):
+    while ($row = $result->fetch_assoc()):
+        $total = $row['price'] * $row['quantity'];
+        $grandTotal += $total;
 ?>
                 <tr>
                     <td><?= $sr++ ?></td>
@@ -90,29 +117,30 @@ $result->data_seek(0); // rewind result pointer if needed
                            onclick="return confirm('Remove this item from cart?');">
                            Remove
                         </a>
-                        <a href="wishlist.php?action=add&id=<?= $row['product_id'] ?>&from_cart=1"
+                        <a href="cart.php?action=movetowishlist&id=<?= $row['product_id'] ?>"
                            class="btn btn-warning btn-sm"
                            onclick="return confirm('Move this item to wishlist?');">
                            Move to Wishlist
                         </a>
                     </td>
                 </tr>
-             
-                <?php if ($sr === 1): ?>
-                    <tr>
-                        <td colspan="7">Your cart is empty.</td>
-                    </tr>
-                <?php endif; ?>
+<?php
+    endwhile;
+else:
+?>
+                <tr>
+                    <td colspan="7">Your cart is empty.</td>
+                </tr>
+<?php endif; ?>
             </tbody>
 
-            <?php if ($sr > 1): ?>
+            <?php if ($result->num_rows > 0): ?>
             <tfoot>
                 <tr>
                     <td colspan="5" class="text-end"><strong>Grand Total:</strong></td>
                     <td colspan="2" class="text-start">₹<?= number_format($grandTotal, 2) ?></td>
                 </tr>
                 <tr>
-
                    <td colspan="7" class="text-end">
                          <a href="checkout.php" class="btn btn-primary btn-lg">Proceed to Checkout</a>
                     </td>
